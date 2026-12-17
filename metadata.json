@@ -1,0 +1,6 @@
+{
+  "name": "Atelier Corvo — Leather Bag Catalog",
+  "description": "A refined digital catalog and studio inventory manager for handcrafted leather bags, hides, hardware specifications, and small-batch editions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

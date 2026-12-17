@@ -1,0 +1,245 @@
+{
+  "entities": {
+    "BagItem": {
+      "title": "BagItem",
+      "description": "A leather bag entry in the user's catalog.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the catalog owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display name of the leather bag."
+        },
+        "sku": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Reference SKU code."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Totes",
+            "Crossbody",
+            "Briefcases",
+            "Weekenders",
+            "Bucket & Hobo",
+            "Backpacks",
+            "Small Goods"
+          ],
+          "description": "Bag silhouette category."
+        },
+        "leatherType": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Optional hide origin and tanning method."
+        },
+        "colorName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 48,
+          "description": "Optional colorway name."
+        },
+        "colorHex": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Hex color swatch value."
+        },
+        "price": {
+          "type": "number",
+          "description": "Catalog retail price."
+        },
+        "dimensions": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "description": "Optional physical dimensions."
+        },
+        "weight": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32,
+          "description": "Optional approximate weight."
+        },
+        "hardware": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "description": "Optional hardware finish."
+        },
+        "lining": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "description": "Optional interior lining material."
+        },
+        "availability": {
+          "type": "string",
+          "enum": [
+            "In Stock",
+            "Made to Order",
+            "Limited Run",
+            "Sold Out",
+            "Archived"
+          ],
+          "description": "Current stock availability status."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": [
+            "public",
+            "private"
+          ],
+          "description": "Whether the piece appears in the public storefront."
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 350000,
+          "description": "Uploaded bag photo data URI or asset URL."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1500,
+          "description": "Optional product description."
+        },
+        "craftNotes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600,
+          "description": "Optional stitching, finishing, and care details."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "sku",
+        "category",
+        "leatherType",
+        "colorName",
+        "colorHex",
+        "price",
+        "dimensions",
+        "weight",
+        "hardware",
+        "lining",
+        "availability",
+        "visibility",
+        "imageUrl",
+        "description",
+        "craftNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudioProfile": {
+      "title": "StudioProfile",
+      "description": "Branding and currency preferences for a leather catalog.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the catalog owner."
+        },
+        "brandName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Catalog brand or collection name."
+        },
+        "tagline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Short collection subtitle."
+        },
+        "originCity": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Optional workshop or store location."
+        },
+        "currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP"
+          ],
+          "description": "Catalog display currency."
+        },
+        "craftStatement": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600,
+          "description": "Optional brand or materials statement."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether catalog branding can be viewed publicly."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "brandName",
+        "tagline",
+        "originCity",
+        "currency",
+        "craftStatement",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/bags/{bagId}": {
+      "schema": {
+        "$ref": "#/entities/BagItem"
+      },
+      "description": "Collection of leather bag catalog entries owned by authenticated users."
+    },
+    "/studios/{studioId}": {
+      "schema": {
+        "$ref": "#/entities/StudioProfile"
+      },
+      "description": "Catalog branding and currency configuration keyed by the owner's UID."
+    }
+  }
+}

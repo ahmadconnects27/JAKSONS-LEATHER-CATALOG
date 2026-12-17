@@ -1,0 +1,183 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidBag(data) {
+      return data.keys().hasAll([
+        'ownerId', 'name', 'sku', 'category', 'leatherType',
+        'colorName', 'colorHex', 'price', 'dimensions', 'weight',
+        'hardware', 'lining', 'availability', 'visibility',
+        'imageUrl', 'description', 'craftNotes', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'name', 'sku', 'category', 'leatherType',
+        'colorName', 'colorHex', 'price', 'dimensions', 'weight',
+        'hardware', 'lining', 'availability', 'visibility',
+        'imageUrl', 'description', 'craftNotes', 'createdAt', 'updatedAt'
+      ])
+      && data.ownerId is string
+      && data.ownerId == request.auth.uid
+      && isValidId(data.ownerId)
+      && data.name is string
+      && data.name.size() >= 1 && data.name.size() <= 120
+      && data.sku is string
+      && data.sku.size() >= 1 && data.sku.size() <= 32
+      && data.sku.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.category in ['Totes', 'Crossbody', 'Briefcases', 'Weekenders', 'Bucket & Hobo', 'Backpacks', 'Small Goods']
+      && data.leatherType is string
+      && data.leatherType.size() <= 80
+      && data.colorName is string
+      && data.colorName.size() <= 48
+      && data.colorHex is string
+      && data.colorHex.size() == 7
+      && data.colorHex.matches('^#[0-9a-fA-F]{6}$')
+      && (data.price is int || data.price is float)
+      && data.price > 0 && data.price <= 500000
+      && data.dimensions is string
+      && data.dimensions.size() <= 64
+      && data.weight is string
+      && data.weight.size() <= 32
+      && data.hardware is string
+      && data.hardware.size() <= 64
+      && data.lining is string
+      && data.lining.size() <= 64
+      && data.availability in ['In Stock', 'Made to Order', 'Limited Run', 'Sold Out', 'Archived']
+      && data.visibility in ['public', 'private']
+      && data.imageUrl is string
+      && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 350000
+      && data.description is string
+      && data.description.size() <= 1500
+      && data.craftNotes is string
+      && data.craftNotes.size() <= 600
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidStudio(data, studioId) {
+      return data.keys().hasAll([
+        'ownerId', 'brandName', 'tagline', 'originCity',
+        'currency', 'craftStatement', 'isPublic', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'brandName', 'tagline', 'originCity',
+        'currency', 'craftStatement', 'isPublic', 'createdAt', 'updatedAt'
+      ])
+      && data.ownerId is string
+      && data.ownerId == request.auth.uid
+      && data.ownerId == studioId
+      && isValidId(data.ownerId)
+      && data.brandName is string
+      && data.brandName.size() >= 1 && data.brandName.size() <= 80
+      && data.tagline is string
+      && data.tagline.size() >= 1 && data.tagline.size() <= 140
+      && data.originCity is string
+      && data.originCity.size() <= 80
+      && data.currency in ['USD', 'EUR', 'GBP']
+      && data.craftStatement is string
+      && data.craftStatement.size() <= 600
+      && data.isPublic is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /bags/{bagId} ---
+    match /bags/{bagId} {
+      allow get: if isValidId(bagId) && (
+        existing().visibility == 'public' ||
+        (isSignedIn() && existing().ownerId == request.auth.uid)
+      );
+
+      allow list: if existing().visibility == 'public' ||
+        (isSignedIn() && existing().ownerId == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(bagId)
+        && isValidBag(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(bagId)
+        && isValidBag(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Full product detail edit (blocked while Archived)
+          (existing().availability != 'Archived' && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'sku', 'category', 'leatherType', 'colorName', 'colorHex',
+            'price', 'dimensions', 'weight', 'hardware', 'lining',
+            'availability', 'visibility', 'imageUrl', 'description', 'craftNotes', 'updatedAt'
+          ])) ||
+          // Action 2: Availability & visibility status transition (can archive or restore)
+          incoming().diff(existing()).affectedKeys().hasOnly(['availability', 'visibility', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(bagId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // --- Collection: /studios/{studioId} ---
+    match /studios/{studioId} {
+      allow get: if isValidId(studioId) && (
+        existing().isPublic == true ||
+        (isSignedIn() && request.auth.uid == studioId && existing().ownerId == request.auth.uid)
+      );
+
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(studioId)
+        && studioId == request.auth.uid
+        && isValidStudio(incoming(), studioId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(studioId)
+        && studioId == request.auth.uid
+        && existing().ownerId == request.auth.uid
+        && isValidStudio(incoming(), studioId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'brandName', 'tagline', 'originCity', 'currency',
+          'craftStatement', 'isPublic', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(studioId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}
